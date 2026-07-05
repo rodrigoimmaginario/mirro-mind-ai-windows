@@ -12,6 +12,18 @@ Scaling rule: keep this as a single file through the 1.0 readiness cycle. After
 
 ## Done
 
+### 2026-07-04 — v0.29.3 Pi External-Skill Discovery Fix prepared
+
+Prepared the patch release boundary for the Pi external-skill discovery fix. On the `~/.mirror-minds` home layout the Pi logger extension hardcoded the legacy `~/.mirror` root and never loaded the per-workspace `.env`, so it read a non-existent catalog and — because runtime extensions fail quietly — silently exposed zero installed external skills. The extension now replicates the Python core's `resolve_mirror_home` contract (shell env > upward `.env` walk > single-catalog auto-scan, `~/.mirror-minds` preferred with legacy `~/.mirror` fallback), returning null on multi-home ambiguity instead of guessing. The resulting cross-language resolution duplication is recorded as accepted, tracked debt (TD-001) with an explicit revisit trigger, and the Gemini smoke test's production-DB guard was hardened to resolve the DB path through the core so it protects the database the workspace actually uses.
+
+Validation: CI green on `main` at the fix commit (`ed81ed9`); Claude plugin regenerated from the bumped version and drift check clean. Stable promotion, tag creation, push, and GitHub Release publication remain separate explicit gates.
+
+### 2026-07-02 — v0.29.2 Ariad Builder Flow Refinement prepared
+
+Prepared the patch release boundary for Ariad Builder flow refinement after closing RS001 Refinement Surfaces Improvements and RS003 Ariad Delivery Builder Experience Adjustments. The release adds persisted RS/CR display codes, simplifies Refinement and Delivery surfaces, separates raw `ROADMAP_SNAPSHOT` from narrative `PROJECT_POSITION`, centralizes artifact materialization reporting, folds Delivery Coherence into Done, clarifies validation/debt/Done handoffs, and includes development/test status-line environment orientation.
+
+Validation: focused Builder and CLI build tests passed; ruff and format checks passed; focused mypy on touched Builder/runtime modules passed; `git diff --check` passed. Full-project `uv run mypy src` was compared against a clean HEAD worktree and confirmed to have identical preexisting diagnostics, with no new mypy errors introduced by this release.
+
 ### 2026-06-25 — GitHub Release publication added to release process
 
 Published the GitHub Release for `v0.29.1 — Windows Compatibility Hardening` from the committed release note and marked it as the latest repository release. The release process now explicitly treats GitHub Releases as the public repository-facing publication surface layered on top of the same Git tag that drives the stable updater channel.
@@ -23,6 +35,14 @@ Validation: `gh release create v0.29.1 --latest` succeeded and `gh release view 
 Prepared the patch release boundary for Windows compatibility hardening after homologating the self-update path on the `lucas-vidal` staging mirror. The release preserves Windows-safe Claude and plugin skill directories, UTF-8 runtime output, explicit backup-gated mojibake repair, extension legacy skill cleanup, and cross-platform path rendering without changing user-facing command names.
 
 Validation: PR #24 was merged after local focused tests, full unit tests, ruff, plugin drift check, focused mypy on touched modules, and GitHub Actions passed. Staging self-update on `~/.mirror-minds/lucas-vidal` using `~/mirror-staging` passed before preparing this release boundary. Stable promotion, tag creation, and push remain separate gates.
+
+### 2026-06-23 — CV22.E2.S1 TS package scaffold & driver seam completed
+
+Stood up the real TypeScript core at `ts/` — the durable skeleton the rest of CV22 builds on, and the first artifact of the database-seam strangler after the E1 parity spike. The package is `type: module`, `private`, `engines.node >= 24`, and runs `.ts` directly (no build step): `tsc --noEmit` typechecks with `erasableSyntaxOnly` so only erasable TS is allowed, Biome 2.5.1 (recommended preset) formats and lints, and the built-in `node:test` runner drives tests — zero runtime dependencies, matching the lean local-first ethos. All choices were settled first and recorded in the [CV22 scaffolding decision](../project/decisions.md#cv22-typescript-core-scaffolding-nodesqlite-single-ts-package-node-24-biome).
+
+The one piece of behavior is the **driver seam** (`src/db/database.ts`): the only module allowed to import `node:sqlite`, exposing a small `Database`/`PreparedQuery` interface (`openDatabaseReadOnly` → `prepare`/`all`/`get`/`close`). Isolating the driver keeps a later swap to `better-sqlite3` cheap (low coupling). The seam normalizes `node:sqlite`'s null-prototype rows to plain objects so row shape is driver-independent and predictable. No Mirror command is ported yet — `search`, `detect-persona`, journeys, and memory listing arrive in E2.S2–S5 on top of this foundation, keeping the scaffold small and one-session verifiable.
+
+Validation: TDD'd the seam (red → green); `typecheck`, `lint`, `node:test` (3/3), and `format` all green; `npm ci` installs from the committed lockfile; `node:sqlite` confirmed to be imported in exactly one file; `git diff --check` clean; `node_modules` git-ignored. A new Node-24 job was added to `.github/workflows/tests.yml` alongside the unchanged Python matrix, and a contributor-facing `ts/README.md` documents requirements, commands, and the driver-seam convention. The Navigator validated the skeleton locally. The pre-existing `test_welcome.py` and web-backup Python failures were confirmed unrelated (they fail on a clean tree with all CV22 changes stashed) and recorded in the story test-guide rather than treated as green.
 
 ### 2026-06-21 — CV21.E2.S2 Mirror MCP server completed
 
